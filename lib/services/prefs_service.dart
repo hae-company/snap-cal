@@ -9,6 +9,17 @@ class PrefsService {
   static const _keyProteinGoal = 'protein_goal';
   static const _keyFatGoal = 'fat_goal';
   static const _keyOnboarded = 'onboarded';
+  static const _keyNickname = 'nickname';
+
+  static Future<String> getNickname() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyNickname) ?? '';
+  }
+
+  static Future<void> setNickname(String name) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyNickname, name);
+  }
 
   static Future<bool> isOnboarded() async {
     final prefs = await SharedPreferences.getInstance();

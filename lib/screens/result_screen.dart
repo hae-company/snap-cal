@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/analysis_result.dart';
@@ -10,9 +10,9 @@ import '../widgets/nutrient_bar.dart';
 
 class ResultScreen extends StatefulWidget {
   final AnalysisResult result;
-  final String imagePath;
+  final Uint8List imageBytes;
 
-  const ResultScreen({super.key, required this.result, required this.imagePath});
+  const ResultScreen({super.key, required this.result, required this.imageBytes});
 
   @override
   State<ResultScreen> createState() => _ResultScreenState();
@@ -97,7 +97,7 @@ class _ResultScreenState extends State<ResultScreen> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.file(File(widget.imagePath), height: 220, width: double.infinity, fit: BoxFit.cover),
+            child: Image.memory(widget.imageBytes, height: 220, width: double.infinity, fit: BoxFit.cover),
           ),
           const SizedBox(height: 20),
 
@@ -285,7 +285,7 @@ class _ResultScreenState extends State<ResultScreen> {
       carbs: _carbs,
       protein: _protein,
       fat: _fat,
-      imagePath: widget.imagePath,
+      imagePath: null,
       description: result.description,
     );
     await DatabaseService.insert(record);

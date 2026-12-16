@@ -16,6 +16,11 @@ class _StatsScreenState extends State<StatsScreen> {
   int _goal = 2000;
   int _totalCarbs = 0, _totalProtein = 0, _totalFat = 0;
   List<Map<String, dynamic>> _topFoods = [];
+  Map<String, int> _mealCounts = {};
+  int _streak = 0;
+  int _goalMetDays = 0;
+  int _totalWeekCal = 0;
+  int _recordedDays = 0;
 
   @override
   void initState() {
@@ -38,6 +43,33 @@ class _StatsScreenState extends State<StatsScreen> {
     _totalProtein = records.fold(0, (s, r) => s + r.protein);
     _totalFat = records.fold(0, (s, r) => s + r.fat);
 
+    // 식사별 횟수
+    _mealCounts = {};
+    for (final r in records) {
+      _mealCounts[r.mealType] = (_mealCounts[r.mealType] ?? 0) + 1;
+    }
+
+    // 주간 요약
+    _totalWeekCal = _weekCalories.values.fold(0, (a, b) => a + b);
+    _recordedDays = _weekCalories.length;
+    _goalMetDays = _weekCalories.values.where((c) => c <= _goal).length;
+
+    // 연속 기록 (오늘부터 거슬러 올라가며)
+    _streak = 0;
+    final allRecords = await DatabaseService.getByDateRange(
+      DateFormat('yyyy-MM-dd').format(now.subtract(const Duration(days: 365))),
+      DateFormat('yyyy-MM-dd').format(now),
+    );
+    final recordedDates = allRecords.map((r) => r.date).toSet();
+    for (int i = 0; i <= 365; i++) {
+      final day = DateFormat('yyyy-MM-dd').format(now.subtract(Duration(days: i)));
+      if (recordedDates.contains(day)) {
+        _streak++;
+      } else {
+        break;
+      }
+    }
+
     _topFoods = await DatabaseService.topFoods(5);
 
     setState(() {});
@@ -56,6 +88,21 @@ class _StatsScreenState extends State<StatsScreen> {
         children: [
           const Text('이번 주 통계', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
+
+          // 주간 요약 + 연속 기록
+          Row(
+            children: [
+              Expanded(child: _summaryMini('총 섭취', '$_totalWeekCal', 'kcal', AppColors.primary)),
+              const SizedBox(width: 8),
+              Expanded(child: _summaryMini('기록일', '$_recordedDays/7', '일', AppColors.carbs)),
+              const SizedBox(width: 8),
+              Expanded(child: _summaryMini('목표 달성', '$_goalMetDays', '일', AppColors.accent)),
+              const SizedBox(width: 8),
+              Expanded(child: _summaryMini('연속 기록', '$_streak', '일', Colors.orange)),
+            ],
+          ),
+
+          const SizedBox(height: 12),
 
           // Weekly bar chart
           Card(
@@ -132,6 +179,41 @@ class _StatsScreenState extends State<StatsScreen> {
 
           const SizedBox(height: 12),
 
+          // 식사별 비율
+          if (_mealCounts.isNotEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('식사별 비율', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 160,
+                      child: PieChart(PieChartData(
+                        sections: [
+                          for (final type in [MealType.breakfast, MealType.lunch, MealType.dinner, MealType.snack])
+                            if ((_mealCounts[type] ?? 0) > 0)
+                              PieChartSectionData(
+                                value: (_mealCounts[type] ?? 0).toDouble(),
+                                color: _mealColor(type),
+                                title: '${MealType.label(type)}\n${_mealCounts[type]}회',
+                                titleStyle: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
+                                radius: 60,
+                              ),
+                        ],
+                        sectionsSpace: 2,
+                        centerSpaceRadius: 30,
+                      )),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+          const SizedBox(height: 12),
+
           // Top foods
           if (_topFoods.isNotEmpty)
             Card(
@@ -161,5 +243,33 @@ class _StatsScreenState extends State<StatsScreen> {
         ],
       ),
     );
+  }
+
+  Widget _summaryMini(String label, String value, String unit, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      decoration: BoxDecoration(
+        color: color.withAlpha(20),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Text(label, style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+          Text(unit, style: TextStyle(fontSize: 11, color: color.withAlpha(180))),
+        ],
+      ),
+    );
+  }
+
+  Color _mealColor(String type) {
+    switch (type) {
+      case MealType.breakfast: return const Color(0xFFFF9800);
+      case MealType.lunch: return const Color(0xFF42A5F5);
+      case MealType.dinner: return const Color(0xFF7E57C2);
+      case MealType.snack: return const Color(0xFFEC407A);
+      default: return AppColors.primary;
+    }
   }
 }

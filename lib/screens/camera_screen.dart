@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/gemini_service.dart';
@@ -44,7 +43,8 @@ class _CameraScreenState extends State<CameraScreen> {
     setState(() => _analyzing = true);
 
     try {
-      final result = await GeminiService.analyzeFood(apiKey, File(picked.path));
+      final bytes = await picked.readAsBytes();
+      final result = await GeminiService.analyzeFood(apiKey, bytes);
       if (!mounted) return;
 
       if (result.hasError) {
@@ -53,7 +53,7 @@ class _CameraScreenState extends State<CameraScreen> {
         );
       } else {
         Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => ResultScreen(result: result, imagePath: picked!.path),
+          builder: (_) => ResultScreen(result: result, imageBytes: bytes),
         ));
       }
     } catch (e) {

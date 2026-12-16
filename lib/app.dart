@@ -4,6 +4,7 @@ import 'screens/stats_screen.dart';
 import 'screens/camera_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/splash_screen.dart';
 import 'services/prefs_service.dart';
 import 'utils/constants.dart';
 
@@ -50,6 +51,7 @@ class AppEntry extends StatefulWidget {
 
 class _AppEntryState extends State<AppEntry> {
   bool? _onboarded;
+  bool _splashDone = false;
 
   @override
   void initState() {
@@ -64,6 +66,10 @@ class _AppEntryState extends State<AppEntry> {
 
   @override
   Widget build(BuildContext context) {
+    // 스플래시 먼저
+    if (!_splashDone) {
+      return SplashScreen(onComplete: () => setState(() => _splashDone = true));
+    }
     if (_onboarded == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

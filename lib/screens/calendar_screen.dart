@@ -20,6 +20,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   DateTime _selected = DateTime.now();
   Map<String, int> _monthCalories = {};
   int _goal = 2000;
+  String _nickname = '';
 
   @override
   void initState() {
@@ -29,6 +30,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Future<void> _loadMonth() async {
     _goal = await PrefsService.getDailyGoal();
+    final nick = await PrefsService.getNickname();
+    if (nick != _nickname) _nickname = nick;
     final firstDay = DateTime(_focused.year, _focused.month, 1);
     final lastDay = DateTime(_focused.year, _focused.month + 1, 0);
     final calories = await DatabaseService.getCaloriesByDateRange(
@@ -155,7 +158,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: Row(
               children: [
-                const Text('SnapCal', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                Text(
+                  _nickname.isNotEmpty ? '$_nickname님의 식단' : 'SnapCal',
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary),
+                ),
                 const Spacer(),
                 IconButton(
                   icon: const Icon(Icons.chevron_left, color: AppColors.textSecondary),
@@ -194,11 +200,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
             calendarStyle: CalendarStyle(
               todayDecoration: BoxDecoration(
                 color: AppColors.primaryLight,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(12),
               ),
-              selectedDecoration: const BoxDecoration(
+              selectedDecoration: BoxDecoration(
                 color: AppColors.primary,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(12),
               ),
               outsideDaysVisible: false,
             ),
@@ -236,7 +242,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final overGoal = cal != null && cal > _goal;
 
     return Container(
-      margin: const EdgeInsets.all(2),
+      margin: const EdgeInsets.all(1),
       decoration: BoxDecoration(
         color: isSelected
             ? AppColors.primary
@@ -245,7 +251,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 : cal != null
                     ? (overGoal ? AppColors.danger.withAlpha(20) : AppColors.primary.withAlpha(15))
                     : null,
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

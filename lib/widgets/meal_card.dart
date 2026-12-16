@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../models/food_record.dart';
 import '../utils/constants.dart';
@@ -62,8 +63,8 @@ class MealCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 썸네일 (갤러리 이미지 경로)
-                    if (r.imagePath != null && File(r.imagePath!).existsSync())
+                    // 썸네일 (갤러리 이미지 경로 - 모바일만)
+                    if (!kIsWeb && r.imagePath != null && File(r.imagePath!).existsSync())
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: Image.file(

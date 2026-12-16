@@ -1,17 +1,15 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import '../models/analysis_result.dart';
 import '../utils/prompt.dart';
 
 class GeminiService {
-  static Future<AnalysisResult> analyzeFood(String apiKey, File imageFile) async {
+  static Future<AnalysisResult> analyzeFood(String apiKey, Uint8List imageBytes) async {
     final model = GenerativeModel(
       model: 'gemini-2.5-flash-lite',
       apiKey: apiKey,
     );
-
-    final imageBytes = await imageFile.readAsBytes();
     final content = Content.multi([
       TextPart(geminiPrompt),
       DataPart('image/jpeg', imageBytes),

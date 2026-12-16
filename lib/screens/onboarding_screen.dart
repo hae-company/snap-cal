@@ -11,7 +11,8 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  int _step = 0;
+  int _step = 0; // 0: 별명, 1: 성별, 2: 신체, 3: 활동량, 4: 결과
+  final _nicknameCtrl = TextEditingController();
   String _gender = '';
   int _age = 25;
   double _weight = 65;
@@ -38,6 +39,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _save() async {
+    await PrefsService.setNickname(_nicknameCtrl.text.trim());
     final tdee = _calcTDEE();
     await PrefsService.setDailyGoal(tdee);
     // 탄 50%, 단 30%, 지 20% 기준 (칼로리 → 그램)
@@ -60,7 +62,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             children: [
               // Progress
               Row(
-                children: List.generate(4, (i) => Expanded(
+                children: List.generate(5, (i) => Expanded(
                   child: Container(
                     height: 4,
                     margin: const EdgeInsets.symmetric(horizontal: 2),
@@ -94,7 +96,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   Expanded(
                     child: FilledButton(
                       onPressed: _canProceed() ? () {
-                        if (_step < 3) {
+                        if (_step < 4) {
                           setState(() => _step++);
                         } else {
                           _save();
@@ -105,7 +107,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: Text(_step < 3 ? '다음' : '시작하기', style: const TextStyle(fontSize: 16)),
+                      child: Text(_step < 4 ? '다음' : '시작하기', style: const TextStyle(fontSize: 16)),
                     ),
                   ),
                 ],
@@ -118,18 +120,52 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   bool _canProceed() {
-    if (_step == 0) return _gender.isNotEmpty;
+    if (_step == 0) return _nicknameCtrl.text.trim().isNotEmpty;
+    if (_step == 1) return _gender.isNotEmpty;
     return true;
   }
 
   Widget _buildStep() {
     switch (_step) {
-      case 0: return _genderStep();
-      case 1: return _bodyStep();
-      case 2: return _activityStep();
-      case 3: return _resultStep();
+      case 0: return _nicknameStep();
+      case 1: return _genderStep();
+      case 2: return _bodyStep();
+      case 3: return _activityStep();
+      case 4: return _resultStep();
       default: return const SizedBox();
     }
+  }
+
+  Widget _nicknameStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('반가워요! 👋', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        const Text('별명을 알려주세요', style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
+        const SizedBox(height: 40),
+        TextField(
+          controller: _nicknameCtrl,
+          onChanged: (_) => setState(() {}),
+          style: const TextStyle(fontSize: 20),
+          decoration: InputDecoration(
+            hintText: '예: 해영',
+            hintStyle: const TextStyle(color: AppColors.textHint),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: AppColors.primary, width: 2),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _genderStep() {
